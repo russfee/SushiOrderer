@@ -525,24 +525,29 @@
 
   <script>
     const GST = 0.05;
+    const STORAGE_VERSION = 2;
+    const regularRollIds = new Set([
+      "7377499", "7377502", "7377505", "7377508", "7377511", "7377514",
+      "7377521", "7377523", "7377526", "7377529", "7377536", "7377537"
+    ]);
 
     const categories = [
       {
         name: "Rolls",
         kind: "roll",
         items: [
-          ["7377499", "40. California Roll", 4.29, 8, 8, "Sesame Seeds, Crab Meat, Avocado, Cucumber"],
-          ["7377502", "41. Spicy California Roll", 4.29, 8, 8, "Sesame Seeds, Crab Meat, Avocado, Cucumber, Volcano sauce"],
-          ["7377505", "42. Garden Roll", 4.29, 8, 8, "Sesame Seeds, Avocado, Cucumber"],
-          ["7377508", "43. Yam Tempura Roll", 4.29, 8, 8, "Sesame Seeds, Avocado, Tempura Yam, Mayo"],
-          ["7377511", "44. Spicy Tuna Roll", 4.29, 8, 8, "Sesame Seeds, Tuna, Cucumber, Spicy Sauce"],
-          ["7377514", "45. Spicy Salmon Roll", 4.29, 8, 8, "Sesame Seeds, Salmon, Cucumber, Spicy Sauce"],
-          ["7377521", "46. Unagi Roll", 4.29, 8, 8, "Sesame Seeds, Unagi, Cucumber, Unagi Sauce"],
-          ["7377523", "47. B.C Roll", 4.29, 8, 8, "Sesame Seeds, BBQ Salmon Skin, Cucumber, Unagi Sauce"],
-          ["7377526", "48. Philadelphia Roll", 4.29, 8, 8, "Sesame Seeds, Smoked Salmon, Cream Cheese, Cucumber"],
-          ["7377529", "49. Negi Toro Roll", 4.29, 8, 8, "Sesame Seeds, Belly Tuna, Chopped with Green Onion"],
-          ["7377536", "50. Dynamite Roll", 4.29, 8, 8, "Sesame Seeds, Tempura Shrimp, Avocado, Cucumber, Mayo, Masago"],
-          ["7377537", "51. Volcano Roll", 4.29, 8, 8, "Sesame Seeds, Tuna, Calamari, Cucumber, Volcano Sauce"]
+          ["7377499", "40. California Roll", 4.29, 4, 4, "Sesame Seeds, Crab Meat, Avocado, Cucumber"],
+          ["7377502", "41. Spicy California Roll", 4.29, 4, 4, "Sesame Seeds, Crab Meat, Avocado, Cucumber, Volcano sauce"],
+          ["7377505", "42. Garden Roll", 4.29, 4, 4, "Sesame Seeds, Avocado, Cucumber"],
+          ["7377508", "43. Yam Tempura Roll", 4.29, 4, 4, "Sesame Seeds, Avocado, Tempura Yam, Mayo"],
+          ["7377511", "44. Spicy Tuna Roll", 4.29, 4, 4, "Sesame Seeds, Tuna, Cucumber, Spicy Sauce"],
+          ["7377514", "45. Spicy Salmon Roll", 4.29, 4, 4, "Sesame Seeds, Salmon, Cucumber, Spicy Sauce"],
+          ["7377521", "46. Unagi Roll", 4.29, 4, 4, "Sesame Seeds, Unagi, Cucumber, Unagi Sauce"],
+          ["7377523", "47. B.C Roll", 4.29, 4, 4, "Sesame Seeds, BBQ Salmon Skin, Cucumber, Unagi Sauce"],
+          ["7377526", "48. Philadelphia Roll", 4.29, 4, 4, "Sesame Seeds, Smoked Salmon, Cream Cheese, Cucumber"],
+          ["7377529", "49. Negi Toro Roll", 4.29, 4, 4, "Sesame Seeds, Belly Tuna, Chopped with Green Onion"],
+          ["7377536", "50. Dynamite Roll", 4.29, 4, 4, "Sesame Seeds, Tempura Shrimp, Avocado, Cucumber, Mayo, Masago"],
+          ["7377537", "51. Volcano Roll", 4.29, 4, 4, "Sesame Seeds, Tuna, Calamari, Cucumber, Volcano Sauce"]
         ]
       },
       {
@@ -707,7 +712,7 @@
     }
 
     function save() {
-      localStorage.setItem("liaoSushiOrderer", JSON.stringify({ people, quantities, equivalents, activeTab }));
+      localStorage.setItem("liaoSushiOrderer", JSON.stringify({ version: STORAGE_VERSION, people, quantities, equivalents, activeTab }));
     }
 
     function load() {
@@ -717,6 +722,11 @@
         people = Array.isArray(stored.people) && stored.people.length ? stored.people : people;
         quantities = stored.quantities || quantities;
         equivalents = { ...equivalents, ...(stored.equivalents || {}) };
+        if ((stored.version || 1) < 2) {
+          regularRollIds.forEach(id => {
+            if (equivalents[id] === 8) equivalents[id] = 4;
+          });
+        }
         activeTab = stored.activeTab || activeTab;
       } catch {
         localStorage.removeItem("liaoSushiOrderer");
