@@ -1,0 +1,946 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Li-Ao Sushi Orderer</title>
+  <style>
+    :root {
+      --ink: #202124;
+      --muted: #6b6f76;
+      --line: #d9ddd2;
+      --paper: #fffdf7;
+      --wash: #f5f1e6;
+      --nori: #18342f;
+      --nori-soft: #244a43;
+      --ginger: #d84f3f;
+      --roe: #e9843d;
+      --rice: #fffaf0;
+      --wasabi: #799f4b;
+      --shadow: 0 12px 32px rgba(22, 32, 29, 0.12);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(216, 79, 63, 0.12), transparent 30rem),
+        linear-gradient(135deg, #fffdf7 0%, #f3efe3 100%);
+      color: var(--ink);
+    }
+
+    button, input, select {
+      font: inherit;
+    }
+
+    button {
+      border: 0;
+      cursor: pointer;
+    }
+
+    .app {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: minmax(19rem, 23rem) 1fr minmax(18rem, 24rem);
+      gap: 1px;
+      background: var(--line);
+    }
+
+    .panel {
+      background: rgba(255, 253, 247, 0.96);
+      min-width: 0;
+    }
+
+    .left, .right {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow: auto;
+    }
+
+    .left, .menu, .right {
+      padding: 1rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .mark {
+      width: 3rem;
+      height: 3rem;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: conic-gradient(from 20deg, var(--nori), var(--nori-soft), var(--wasabi), var(--nori));
+      color: var(--rice);
+      font-weight: 900;
+      box-shadow: var(--shadow);
+    }
+
+    h1, h2, h3, p {
+      margin: 0;
+    }
+
+    h1 {
+      font-size: 1.35rem;
+      line-height: 1.15;
+      letter-spacing: 0;
+    }
+
+    .subtle {
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    .metric-band {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.6rem;
+      margin: 1rem 0;
+    }
+
+    .metric {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      padding: 0.8rem;
+    }
+
+    .metric strong {
+      display: block;
+      font-size: 1.55rem;
+      color: var(--nori);
+      line-height: 1;
+    }
+
+    .metric span {
+      display: block;
+      margin-top: 0.35rem;
+      color: var(--muted);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+    }
+
+    .progress {
+      height: 1rem;
+      overflow: hidden;
+      border-radius: 999px;
+      background: #e6e0d1;
+      box-shadow: inset 0 0 0 1px rgba(32, 33, 36, 0.08);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0;
+      background: linear-gradient(90deg, var(--ginger), var(--roe), var(--wasabi));
+      transition: width 180ms ease;
+    }
+
+    .summary-line {
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-top: 0.55rem;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .section {
+      margin-top: 1.1rem;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 0.55rem;
+    }
+
+    h2 {
+      font-size: 0.95rem;
+      text-transform: uppercase;
+      color: var(--nori);
+    }
+
+    .tiny-btn, .qty-btn, .icon-btn {
+      min-width: 2.1rem;
+      min-height: 2.1rem;
+      border-radius: 8px;
+      background: var(--nori);
+      color: white;
+      display: inline-grid;
+      place-items: center;
+      font-weight: 800;
+    }
+
+    .tiny-btn.secondary, .icon-btn.secondary {
+      background: #e9e2d4;
+      color: var(--nori);
+    }
+
+    .people {
+      display: grid;
+      gap: 0.55rem;
+    }
+
+    .person {
+      display: grid;
+      grid-template-columns: 1fr 5.8rem 2.2rem;
+      gap: 0.45rem;
+      align-items: center;
+    }
+
+    input, select {
+      width: 100%;
+      min-height: 2.25rem;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--ink);
+      padding: 0.45rem 0.6rem;
+    }
+
+    input:focus, select:focus {
+      outline: 3px solid rgba(121, 159, 75, 0.24);
+      border-color: var(--wasabi);
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: minmax(12rem, 1fr) 10rem;
+      gap: 0.65rem;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      padding: 0.3rem 0 0.9rem;
+      background: rgba(255, 253, 247, 0.97);
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .tab {
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: #fff;
+      color: var(--nori);
+      padding: 0.5rem 0.75rem;
+      font-weight: 700;
+    }
+
+    .tab.active {
+      background: var(--nori);
+      border-color: var(--nori);
+      color: white;
+    }
+
+    .category {
+      margin-bottom: 1rem;
+    }
+
+    .category-title {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.5rem 0.1rem;
+    }
+
+    .category-title h3 {
+      font-size: 1.05rem;
+      color: var(--nori);
+    }
+
+    .items {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+      gap: 0.65rem;
+    }
+
+    .item {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      min-height: 12.6rem;
+      overflow: hidden;
+    }
+
+    .item-main {
+      padding: 0.8rem;
+    }
+
+    .item-name {
+      font-weight: 800;
+      line-height: 1.25;
+      color: var(--ink);
+    }
+
+    .item-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-top: 0.55rem;
+    }
+
+    .pill {
+      border-radius: 999px;
+      background: #f0eadf;
+      color: #5c493d;
+      padding: 0.25rem 0.48rem;
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+
+    .pill.roll { background: #dce9d0; color: #2f4b1d; }
+    .pill.side { background: #ffe3d4; color: #7d341e; }
+
+    .desc {
+      margin-top: 0.6rem;
+      color: var(--muted);
+      line-height: 1.35;
+      font-size: 0.92rem;
+    }
+
+    .item-actions {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 0.7rem;
+      align-items: end;
+      padding: 0.7rem 0.8rem;
+      background: #fbf7ed;
+      border-top: 1px solid var(--line);
+    }
+
+    .equiv {
+      display: grid;
+      gap: 0.25rem;
+    }
+
+    label {
+      color: var(--muted);
+      font-size: 0.75rem;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    .qty {
+      display: grid;
+      grid-template-columns: 2.1rem 2.1rem 2.1rem;
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    .qty-value {
+      min-height: 2.1rem;
+      display: grid;
+      place-items: center;
+      border-radius: 8px;
+      background: #fff;
+      border: 1px solid var(--line);
+      font-weight: 900;
+    }
+
+    .right h2 {
+      margin-bottom: 0.55rem;
+    }
+
+    .order-list {
+      display: grid;
+      gap: 0.55rem;
+    }
+
+    .order-item {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      padding: 0.7rem;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 0.55rem;
+      align-items: center;
+    }
+
+    .order-name {
+      font-weight: 800;
+      line-height: 1.25;
+    }
+
+    .order-meta {
+      margin-top: 0.25rem;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .totals {
+      display: grid;
+      gap: 0.55rem;
+      margin-top: 1rem;
+      border-top: 1px solid var(--line);
+      padding-top: 1rem;
+    }
+
+    .total-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+      color: var(--muted);
+    }
+
+    .total-row.grand {
+      color: var(--nori);
+      font-size: 1.25rem;
+      font-weight: 900;
+    }
+
+    .empty {
+      border: 1px dashed #bfc5b6;
+      border-radius: 8px;
+      color: var(--muted);
+      padding: 1rem;
+      line-height: 1.35;
+      background: #fffaf0;
+    }
+
+    .reset {
+      width: 100%;
+      min-height: 2.6rem;
+      margin-top: 1rem;
+      border-radius: 8px;
+      background: #ece3d5;
+      color: var(--nori);
+      font-weight: 900;
+    }
+
+    @media (max-width: 1080px) {
+      .app {
+        grid-template-columns: 19rem 1fr;
+      }
+
+      .right {
+        grid-column: 1 / -1;
+        position: static;
+        height: auto;
+        border-top: 1px solid var(--line);
+      }
+    }
+
+    @media (max-width: 760px) {
+      .app {
+        display: block;
+        background: var(--paper);
+      }
+
+      .left, .right {
+        position: static;
+        height: auto;
+      }
+
+      .controls {
+        grid-template-columns: 1fr;
+      }
+
+      .person {
+        grid-template-columns: 1fr 5rem 2.2rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <aside class="panel left">
+      <div class="brand">
+        <div class="mark">LA</div>
+        <div>
+          <h1>Li-Ao Sushi Orderer</h1>
+          <p class="subtle">Roll math for the Bridlewood menu.</p>
+        </div>
+      </div>
+
+      <div class="metric-band">
+        <div class="metric">
+          <strong id="targetPieces">0</strong>
+          <span>Needed</span>
+        </div>
+        <div class="metric">
+          <strong id="orderedPieces">0</strong>
+          <span>Ordered</span>
+        </div>
+      </div>
+
+      <div class="progress" aria-label="Order progress">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+      <div class="summary-line">
+        <span id="progressText">0% covered</span>
+        <span id="remainingText">0 pieces left</span>
+      </div>
+
+      <section class="section">
+        <div class="section-head">
+          <h2>People</h2>
+          <button class="tiny-btn" id="addPerson" title="Add eater">+</button>
+        </div>
+        <div class="people" id="peopleList"></div>
+      </section>
+    </aside>
+
+    <section class="panel menu">
+      <div class="controls">
+        <input id="search" type="search" placeholder="Search rolls, gyoza, edamame...">
+        <select id="sort">
+          <option value="menu">Menu order</option>
+          <option value="priceAsc">Price low to high</option>
+          <option value="priceDesc">Price high to low</option>
+          <option value="value">Best $ per piece</option>
+        </select>
+      </div>
+      <div class="tabs" id="tabs"></div>
+      <div id="menu"></div>
+    </section>
+
+    <aside class="panel right">
+      <h2>Current Order</h2>
+      <div id="orderList" class="order-list"></div>
+      <div class="totals">
+        <div class="total-row"><span>Subtotal</span><strong id="subtotal">$0.00</strong></div>
+        <div class="total-row"><span>GST 5%</span><strong id="tax">$0.00</strong></div>
+        <div class="total-row grand"><span>Total</span><strong id="total">$0.00</strong></div>
+      </div>
+      <button class="reset" id="resetOrder">Clear order</button>
+    </aside>
+  </main>
+
+  <script>
+    const GST = 0.05;
+
+    const categories = [
+      {
+        name: "Rolls",
+        kind: "roll",
+        items: [
+          ["7377499", "40. California Roll", 4.29, 8, 8, "Sesame Seeds, Crab Meat, Avocado, Cucumber"],
+          ["7377502", "41. Spicy California Roll", 4.29, 8, 8, "Sesame Seeds, Crab Meat, Avocado, Cucumber, Volcano sauce"],
+          ["7377505", "42. Garden Roll", 4.29, 8, 8, "Sesame Seeds, Avocado, Cucumber"],
+          ["7377508", "43. Yam Tempura Roll", 4.29, 8, 8, "Sesame Seeds, Avocado, Tempura Yam, Mayo"],
+          ["7377511", "44. Spicy Tuna Roll", 4.29, 8, 8, "Sesame Seeds, Tuna, Cucumber, Spicy Sauce"],
+          ["7377514", "45. Spicy Salmon Roll", 4.29, 8, 8, "Sesame Seeds, Salmon, Cucumber, Spicy Sauce"],
+          ["7377521", "46. Unagi Roll", 4.29, 8, 8, "Sesame Seeds, Unagi, Cucumber, Unagi Sauce"],
+          ["7377523", "47. B.C Roll", 4.29, 8, 8, "Sesame Seeds, BBQ Salmon Skin, Cucumber, Unagi Sauce"],
+          ["7377526", "48. Philadelphia Roll", 4.29, 8, 8, "Sesame Seeds, Smoked Salmon, Cream Cheese, Cucumber"],
+          ["7377529", "49. Negi Toro Roll", 4.29, 8, 8, "Sesame Seeds, Belly Tuna, Chopped with Green Onion"],
+          ["7377536", "50. Dynamite Roll", 4.29, 8, 8, "Sesame Seeds, Tempura Shrimp, Avocado, Cucumber, Mayo, Masago"],
+          ["7377537", "51. Volcano Roll", 4.29, 8, 8, "Sesame Seeds, Tuna, Calamari, Cucumber, Volcano Sauce"]
+        ]
+      },
+      {
+        name: "Maki 6 Pcs",
+        kind: "roll",
+        items: [
+          ["7377542", "52. Avocado Rolls 6Pcs", 4.29, 6, 6, "Avocado, Sesame Seeds"],
+          ["7377543", "53. Cucumber Rolls 6Pcs", 4.29, 6, 6, "Cucumber, Sesame Seeds"],
+          ["7377544", "54. Salmon Roll 6Pcs", 4.29, 6, 6, "Sesame Seeds"],
+          ["7377552", "55. Tuna Roll 6Pcs", 4.29, 6, 6, "Sesame Seeds"]
+        ]
+      },
+      {
+        name: "Crispy Hot Rolls",
+        kind: "roll",
+        items: [
+          ["7377561", "60. Crispy California Roll", 11.99, 8, 8, "Crab Meat, Avocado, Cucumber, Deep Fried with Light Batter, Unagi Sauce"],
+          ["7377564", "61. Crispy Dynamite Roll", 11.99, 8, 8, "Tempura Shrimp, Avocado, Cucumber, Mayo, Masago, Deep Fried With Light Batter, Volcano Sauce"],
+          ["7377565", "62. Crispy Beef Roll", 11.99, 8, 8, "Teriyaki Beef, Cheese, Deep Fried with Light Batter, Special Sauce"],
+          ["7377566", "63. Crispy Spicy Salmon Roll", 11.99, 8, 8, "Hot Spicy Salmon Roll Mix Spicy Sauce, Cucumber, Deep Fried with Light Batter"],
+          ["7377570", "64. Crispy Spicy Tuna Roll", 11.99, 8, 8, "Hot Spicy Tuna Roll Mix Spicy Sauce, Cucumber, Deep Fried with Light Batter"],
+          ["7377574", "65. Crispy Chicken Roll", 11.99, 8, 8, "Teriyaki Chicken, Cream Cheese, Deep Fried with Light Batter, Unagi Sauce"]
+        ]
+      },
+      {
+        name: "Special Rolls",
+        kind: "roll",
+        items: [
+          ["7377605", "70. Scallop Roll", 14.59, 8, 8, "Cucumber, Tempura Shrimp, Mayo, Seared Scallop, Balsamic Vinegar, Tobiko"],
+          ["7377607", "71. Rainbow Roll", 14.59, 8, 8, "Crab Meat, Salmon, Shrimp, Avocado, Cucumber"],
+          ["7377610", "72. Vegetable Roll", 14.59, 8, 8, "Tempura Yam, Asparagus, Avocado, Mayo"],
+          ["7377614", "73. Mango Roll", 14.59, 8, 8, "Mango, Tempura Shrimp, Unagi, Mango Sauce, Avocado"],
+          ["7377615", "74. Salmon Mango Roll", 14.59, 8, 8, "Tempura Shrimp, Mayo, Avocado, Salmon, Mango, Cream Cheese"],
+          ["7377616", "75. Seared Salmon Roll", 14.59, 8, 8, "Sesame Seeds, Crab, Avocado, Cucumber, Seared Salmon, Volcano Sauce, Jalapeno"],
+          ["7377625", "76. Seared Tuna Roll", 14.59, 8, 8, "Sesame Seeds, Crab, Avocado, Cucumber, Seared Tuna, Volcano Sauce, Jalapeno"],
+          ["7377627", "77. Male Dragon", 14.59, 8, 8, "Sesame Seeds, Tempura Shrimp, Mayo, Cucumber, Unagi, Unagi Sauce"],
+          ["7377628", "78. Female Dragon", 14.59, 8, 8, "Tempura Shrimp, Mayo, Cucumber, Masago, Smoked Salmon, Tobiko"],
+          ["7377630", "79. Yam Tempura Special", 14.59, 8, 8, "Avocado, Cucumber, Mayo, Tempura Flake, Salmon, Tempura Yam"],
+          ["7377633", "80. Lobster Shrimp Roll", 14.59, 8, 8, "Lobster Meat Mixed, Cucumber, Masago, Shrimp, Tobiko"],
+          ["7377634", "81. Caterpillar Roll", 14.59, 8, 8, "Sesame Seeds, Tempura, Unagi, Cucumber, Unagi Sauce, Avocado"],
+          ["7377637", "82. Super Volcano Roll", 14.59, 8, 8, "Tuna, Calamari, Cucumber, Volcano Sauce, Smoked Salmon"],
+          ["7377650", "83. Cheesy Crab Bomb (5 Pcs)", 14.59, 5, 5, "Baked Rice Cake with Mixed Red Crab, Spicy Mayo, Cheese, Sweet Sauce Jalapeno"],
+          ["7377651", "84. Winter Soldier Roll", 14.59, 8, 8, "Salmon, Scallop, Mayo, Unagi Sauce, Masago, Tempura Flakes, Green Onion and Avocado"]
+        ]
+      },
+      {
+        name: "Jumbo Rolls",
+        kind: "roll",
+        items: [
+          ["7377652", "90. Alberta Roll", 14.59, 5, 8, "Sesame Seeds, Teriyaki Beef, Cucumber, Japanese Pickle"],
+          ["7377657", "91. Spider Roll", 14.59, 5, 8, "Soft Shell Crab, Cucumber, Avocado, Mayo, Crab Meat, Tobiko"],
+          ["7377667", "92. Lobster Roll", 14.59, 5, 8, "Tempura Lobster Tail, Avocado, Cucumber, Mayo, Tobiko"],
+          ["7377669", "93. House Special Roll", 14.59, 5, 8, "Sesame Seeds, Salmon, Tuna, Shrimp, Avocado, Tobiko, Crab Meat"]
+        ]
+      },
+      {
+        name: "Soup & Salad",
+        kind: "side",
+        items: [
+          ["7377672", "100. Miso Soup", 2.99, 1, 2, ""],
+          ["7377673", "101. Seafood Miso Soup", 5.99, 1, 3, ""],
+          ["7377674", "102. House Salad", 4.99, 1, 2, ""],
+          ["7377683", "103. Sunomono Salad", 6.59, 1, 3, "(Octopus / Shrimp / Lobster)"],
+          ["7377684", "104. Seaweed Salad", 8.59, 1, 3, ""],
+          ["7377685", "105. Lobster Salad", 9.59, 1, 4, ""],
+          ["7377687", "106. Spicy Salad", 9.99, 1, 5, "(Salmon or Tuna)"],
+          ["7377689", "107. Crispy Salmon Skin", 9.59, 1, 5, ""],
+          ["7377692", "108. Rice", 2.99, 1, 2, ""]
+        ]
+      },
+      {
+        name: "Tempura",
+        kind: "side",
+        items: [
+          ["7377696", "110. Tempura Yam", 5.99, 1, 4, ""],
+          ["7377697", "111. Tempura Broccoli", 5.99, 1, 4, ""],
+          ["7377699", "112. Tempura Shrimp", 6.99, 1, 4, ""],
+          ["7377702", "113. Tempura Squid", 6.99, 1, 4, ""],
+          ["7377704", "114. Assorted Vegetable", 6.99, 1, 4, ""],
+          ["12399537", "115. Tempura Zucchini", 5.99, 1, 4, ""]
+        ]
+      },
+      {
+        name: "Side Dish",
+        kind: "side",
+        items: [
+          ["7377715", "120. Agedashi Tofu", 6.99, 1, 4, ""],
+          ["7377717", "121. Gyoza (Pan Fried) (6pcs)", 8.99, 6, 6, "Sesame Seeds"],
+          ["7377719", "122. Stir Fried Vegetable", 7.99, 1, 4, "Sesame Seeds"],
+          ["7377729", "123. Takoyaki (6pcs)", 8.99, 6, 6, ""],
+          ["7377730", "124. Spring Roll", 8.99, 1, 4, ""],
+          ["7377732", "125. Chicken Katsu", 8.99, 1, 6, ""],
+          ["7377733", "126. AAA Ginger Beef", 8.99, 1, 6, "Sesame Seeds"],
+          ["7377734", "127. Teriyaki Chicken", 8.99, 1, 6, "Sesame Seeds"],
+          ["7377737", "128. Spicy Chicken", 8.99, 1, 6, "Sesame Seeds"],
+          ["7377738", "129. Teriyaki Beef", 8.99, 1, 6, "Sesame Seeds"],
+          ["7377741", "130. Spicy Mayo Shrimp", 9.99, 1, 6, "Sesame Seeds"],
+          ["7377746", "133. AAA Steak", 14.59, 1, 8, "Sesame Seeds"],
+          ["7377749", "134. Grilled Salmon Teriyaki", 14.59, 1, 8, "Sesame Seeds"],
+          ["7377750", "135. Crispy Chicken", 8.99, 1, 6, ""],
+          ["7377753", "136. Calamari", 13.99, 1, 6, ""]
+        ]
+      },
+      {
+        name: "Starters",
+        kind: "side",
+        items: [
+          ["7377756", "140. Edamame", 5.99, 1, 4, ""],
+          ["7377758", "141. Salmon Gyoza", 8.99, 6, 6, ""],
+          ["7388496", "142. Spicy Tofu", 8.99, 1, 4, ""],
+          ["7377760", "143. Garlic Edamame", 9.99, 1, 4, ""],
+          ["7377761", "144. Spicy Miso Sashimi", 13.59, 1, 6, "Sesame Seeds"],
+          ["7377769", "146. Tataki", 13.99, 1, 6, "(Salmon / Tuna / Beef)"],
+          ["7377770", "147. Sushi Pizza", 12.99, 1, 6, "(Salmon / Tuna)"],
+          ["7377771", "148. Avocado Grenade", 12.99, 1, 6, ""],
+          ["12399548", "149. Yam Fries", 6.99, 1, 4, ""]
+        ]
+      },
+      {
+        name: "Side Sauce",
+        kind: "side",
+        items: [
+          ["9022806", "Spicy Mayo", 0.75, 1, 0, ""],
+          ["9022810", "Salad dressing", 0.75, 1, 0, ""],
+          ["9022816", "Unagi Sauce", 0.75, 1, 0, ""],
+          ["9022817", "Steak Sauce", 0.75, 1, 0, ""],
+          ["9022820", "Spicy Miso", 0.75, 1, 0, ""],
+          ["9022822", "Sweet Chili", 0.75, 1, 0, ""],
+          ["9022824", "Tempura Sauce", 0.75, 1, 0, ""],
+          ["9022829", "Gyoza Sauce", 0.75, 1, 0, ""],
+          ["9022832", "Mayo", 0.75, 1, 0, ""],
+          ["9022837", "Guacamole", 0.75, 1, 0, ""]
+        ]
+      }
+    ].map((category, categoryIndex) => ({
+      ...category,
+      items: category.items.map((item, itemIndex) => ({
+        id: item[0],
+        name: item[1],
+        price: item[2],
+        actualPieces: item[3],
+        defaultEquivalent: item[4],
+        description: item[5],
+        category: category.name,
+        kind: category.kind,
+        order: categoryIndex * 100 + itemIndex
+      }))
+    }));
+
+    const items = categories.flatMap(category => category.items);
+    const itemMap = Object.fromEntries(items.map(item => [item.id, item]));
+    let people = [{ id: crypto.randomUUID(), name: "Person 1", appetite: 16 }];
+    let quantities = {};
+    let equivalents = Object.fromEntries(items.map(item => [item.id, item.defaultEquivalent]));
+    let activeTab = "All";
+
+    const money = new Intl.NumberFormat("en-CA", { style: "currency", currency: "CAD" });
+    const $ = selector => document.querySelector(selector);
+
+    function cleanName(name) {
+      return name.replace(/^\d+\.\s*/, "");
+    }
+
+    function save() {
+      localStorage.setItem("liaoSushiOrderer", JSON.stringify({ people, quantities, equivalents, activeTab }));
+    }
+
+    function load() {
+      try {
+        const stored = JSON.parse(localStorage.getItem("liaoSushiOrderer"));
+        if (!stored) return;
+        people = Array.isArray(stored.people) && stored.people.length ? stored.people : people;
+        quantities = stored.quantities || quantities;
+        equivalents = { ...equivalents, ...(stored.equivalents || {}) };
+        activeTab = stored.activeTab || activeTab;
+      } catch {
+        localStorage.removeItem("liaoSushiOrderer");
+      }
+    }
+
+    function orderedItems() {
+      return items
+        .filter(item => (quantities[item.id] || 0) > 0)
+        .map(item => ({ ...item, quantity: quantities[item.id] || 0, equivalent: Number(equivalents[item.id]) || 0 }));
+    }
+
+    function totals() {
+      const target = people.reduce((sum, person) => sum + (Number(person.appetite) || 0), 0);
+      const chosen = orderedItems();
+      const pieces = chosen.reduce((sum, item) => sum + item.quantity * item.equivalent, 0);
+      const subtotal = chosen.reduce((sum, item) => sum + item.quantity * item.price, 0);
+      const tax = subtotal * GST;
+      return { target, pieces, subtotal, tax, total: subtotal + tax };
+    }
+
+    function renderPeople() {
+      const root = $("#peopleList");
+      root.innerHTML = people.map(person => `
+        <div class="person">
+          <input value="${person.name}" aria-label="Person name" data-person-name="${person.id}">
+          <input type="number" min="0" step="1" value="${person.appetite}" aria-label="Pieces for ${person.name}" data-person-appetite="${person.id}">
+          <button class="icon-btn secondary" title="Remove person" data-remove-person="${person.id}">x</button>
+        </div>
+      `).join("");
+    }
+
+    function renderTabs() {
+      const tabNames = ["All", "Rolls", "Sides", ...categories.map(category => category.name)];
+      $("#tabs").innerHTML = tabNames.map(name => `
+        <button class="tab ${activeTab === name ? "active" : ""}" data-tab="${name}">${name}</button>
+      `).join("");
+    }
+
+    function currentCategories() {
+      const query = $("#search").value.trim().toLowerCase();
+      const sort = $("#sort").value;
+      return categories
+        .map(category => {
+          let filtered = category.items.filter(item => {
+            const haystack = `${item.name} ${item.description} ${item.category}`.toLowerCase();
+            const tabMatch = activeTab === "All" ||
+              (activeTab === "Rolls" && item.kind === "roll") ||
+              (activeTab === "Sides" && item.kind === "side") ||
+              activeTab === category.name;
+            return tabMatch && (!query || haystack.includes(query));
+          });
+
+          if (sort === "priceAsc") filtered = filtered.slice().sort((a, b) => a.price - b.price);
+          if (sort === "priceDesc") filtered = filtered.slice().sort((a, b) => b.price - a.price);
+          if (sort === "value") {
+            filtered = filtered.slice().sort((a, b) => {
+              const aValue = a.price / Math.max(Number(equivalents[a.id]) || 0.01, 0.01);
+              const bValue = b.price / Math.max(Number(equivalents[b.id]) || 0.01, 0.01);
+              return aValue - bValue;
+            });
+          }
+
+          return { ...category, items: filtered };
+        })
+        .filter(category => category.items.length);
+    }
+
+    function renderMenu() {
+      $("#menu").innerHTML = currentCategories().map(category => `
+        <section class="category">
+          <div class="category-title">
+            <h3>${category.name}</h3>
+            <span class="subtle">${category.items.length} items</span>
+          </div>
+          <div class="items">
+            ${category.items.map(renderItem).join("")}
+          </div>
+        </section>
+      `).join("") || `<div class="empty">No menu items match that search.</div>`;
+    }
+
+    function renderItem(item) {
+      const quantity = quantities[item.id] || 0;
+      const equivalent = equivalents[item.id] ?? item.defaultEquivalent;
+      const kindLabel = item.kind === "roll" ? "roll" : "side";
+      const piecesLabel = item.actualPieces === 1 ? "serving" : `${item.actualPieces} pcs`;
+      return `
+        <article class="item">
+          <div class="item-main">
+            <div class="item-name">${cleanName(item.name)}</div>
+            <div class="item-meta">
+              <span class="pill">${money.format(item.price)}</span>
+              <span class="pill">${piecesLabel}</span>
+              <span class="pill ${kindLabel}">${equivalent} equiv</span>
+            </div>
+            ${item.description ? `<p class="desc">${item.description}</p>` : ""}
+          </div>
+          <div></div>
+          <div class="item-actions">
+            <div class="equiv">
+              <label for="eq-${item.id}">Equivalent pieces</label>
+              <input id="eq-${item.id}" type="number" min="0" step="1" value="${equivalent}" data-equivalent="${item.id}">
+            </div>
+            <div class="qty" aria-label="Quantity for ${cleanName(item.name)}">
+              <button class="qty-btn secondary" data-decrement="${item.id}" title="Remove one">-</button>
+              <span class="qty-value">${quantity}</span>
+              <button class="qty-btn" data-increment="${item.id}" title="Add one">+</button>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderOrder() {
+      const chosen = orderedItems();
+      $("#orderList").innerHTML = chosen.length ? chosen.map(item => `
+        <div class="order-item">
+          <div>
+            <div class="order-name">${cleanName(item.name)}</div>
+            <div class="order-meta">${item.quantity} x ${item.equivalent} equiv, ${money.format(item.price)} each</div>
+          </div>
+          <div class="qty">
+            <button class="qty-btn secondary" data-decrement="${item.id}" title="Remove one">-</button>
+            <span class="qty-value">${item.quantity}</span>
+            <button class="qty-btn" data-increment="${item.id}" title="Add one">+</button>
+          </div>
+        </div>
+      `).join("") : `<div class="empty">Add rolls or sides from the menu. The progress bar will climb toward your group target.</div>`;
+    }
+
+    function renderSummary() {
+      const current = totals();
+      const percent = current.target ? Math.round((current.pieces / current.target) * 100) : 0;
+      const remaining = Math.max(current.target - current.pieces, 0);
+      $("#targetPieces").textContent = current.target;
+      $("#orderedPieces").textContent = current.pieces;
+      $("#progressFill").style.width = `${Math.min(percent, 125)}%`;
+      $("#progressText").textContent = `${percent}% covered`;
+      $("#remainingText").textContent = remaining ? `${remaining} pieces left` : `${current.pieces - current.target} over`;
+      $("#subtotal").textContent = money.format(current.subtotal);
+      $("#tax").textContent = money.format(current.tax);
+      $("#total").textContent = money.format(current.total);
+    }
+
+    function renderAll() {
+      renderPeople();
+      renderTabs();
+      renderMenu();
+      renderOrder();
+      renderSummary();
+      save();
+    }
+
+    function changeQuantity(id, delta) {
+      quantities[id] = Math.max((quantities[id] || 0) + delta, 0);
+      if (!quantities[id]) delete quantities[id];
+      renderAll();
+    }
+
+    document.addEventListener("click", event => {
+      const inc = event.target.closest("[data-increment]");
+      const dec = event.target.closest("[data-decrement]");
+      const tab = event.target.closest("[data-tab]");
+      const remove = event.target.closest("[data-remove-person]");
+
+      if (inc) changeQuantity(inc.dataset.increment, 1);
+      if (dec) changeQuantity(dec.dataset.decrement, -1);
+      if (tab) {
+        activeTab = tab.dataset.tab;
+        renderAll();
+      }
+      if (remove) {
+        people = people.filter(person => person.id !== remove.dataset.removePerson);
+        if (!people.length) people = [{ id: crypto.randomUUID(), name: "Person 1", appetite: 16 }];
+        renderAll();
+      }
+    });
+
+    document.addEventListener("input", event => {
+      const nameId = event.target.dataset.personName;
+      const appetiteId = event.target.dataset.personAppetite;
+      const equivalentId = event.target.dataset.equivalent;
+
+      if (nameId) {
+        people = people.map(person => person.id === nameId ? { ...person, name: event.target.value } : person);
+        renderSummary();
+        save();
+      }
+
+      if (appetiteId) {
+        people = people.map(person => person.id === appetiteId ? { ...person, appetite: Number(event.target.value) || 0 } : person);
+        renderSummary();
+        save();
+      }
+
+      if (equivalentId) {
+        equivalents[equivalentId] = Number(event.target.value) || 0;
+        renderOrder();
+        renderSummary();
+        save();
+      }
+    });
+
+    document.addEventListener("change", event => {
+      if (event.target.dataset.equivalent) {
+        renderMenu();
+      }
+    });
+
+    $("#addPerson").addEventListener("click", () => {
+      people.push({ id: crypto.randomUUID(), name: `Person ${people.length + 1}`, appetite: 16 });
+      renderAll();
+    });
+
+    $("#search").addEventListener("input", renderMenu);
+    $("#sort").addEventListener("change", renderMenu);
+    $("#resetOrder").addEventListener("click", () => {
+      quantities = {};
+      renderAll();
+    });
+
+    load();
+    renderAll();
+  </script>
+</body>
+</html>
